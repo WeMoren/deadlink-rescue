@@ -1,5 +1,5 @@
-
 import { useState } from "react";
+import "./App.css";
 
 function App() {
   const [url, setUrl] = useState("");
@@ -14,13 +14,14 @@ function App() {
     setError("");
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/scan`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ url, pageLimit: 5 }),
-      });
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/scan`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, pageLimit: 5 }),
+        }
+      );
 
       const data = await response.json();
 
@@ -64,10 +65,7 @@ function App() {
     const escapeCSV = (value) =>
       `"${String(value).replace(/"/g, '""')}"`;
 
-    const csv = [
-      headers,
-      ...rows,
-    ]
+    const csv = [headers, ...rows]
       .map((row) => row.map(escapeCSV).join(","))
       .join("\n");
 
@@ -75,8 +73,8 @@ function App() {
       type: "text/csv;charset=utf-8;",
     });
 
-    const link = document.createElement("a");
     const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
 
     link.href = downloadUrl;
     link.download = "deadlink-rescue-report.csv";
@@ -86,61 +84,211 @@ function App() {
   };
 
   return (
-    <main>
-      <h1>DeadLink Rescue</h1>
-      <p>Find broken links before your visitors do.</p>
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="DeadLink Rescue home">
+          <span className="brand-icon">D</span>
+          <span>DeadLink <strong>Rescue</strong></span>
+        </a>
 
-      <form onSubmit={handleScan}>
-        <input
-          type="url"
-          placeholder="https://example.com"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          required
-        />
+        <span className="topbar-label">
+          <span className="live-dot" />
+          WEBSITE HEALTH MONITOR
+        </span>
+      </header>
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Scanning..." : "Scan Website"}
-        </button>
-      </form>
+      <main className="main-content">
+        <section className="hero-section">
+          <div className="eyebrow">
+            <span className="eyebrow-line" />
+            WEBSITE LINK INTELLIGENCE
+          </div>
 
-      {error && <p role="alert">{error}</p>}
+          <h1>
+            Find broken links
+            <br />
+            <span>before your visitors do.</span>
+          </h1>
 
-      {results && (
-        <section>
-          <h2>Scan Report</h2>
+          <p className="hero-description">
+            Scan your website, uncover broken destinations, and get
+            actionable suggestions to keep every click working.
+          </p>
 
-          <p>Website: {results.website}</p>
-          <p>Pages scanned: {results.pagesScanned}</p>
-          <p>Total links: {results.totalLinks}</p>
-          <p>Broken links: {results.brokenCount}</p>
+          <form className="scan-form" onSubmit={handleScan}>
+            <div className="url-field">
+              <span className="url-prefix">↗</span>
+              <input
+                type="url"
+                placeholder="https://example.com"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                required
+                aria-label="Website URL to scan"
+              />
+            </div>
 
-          <button onClick={downloadCSV}>
-            Download CSV Report
-          </button>
+            <button type="submit" disabled={loading}>
+              {loading ? (
+                <>
+                  <span className="spinner" />
+                  Scanning...
+                </>
+              ) : (
+                <>
+                  Scan website <span>→</span>
+                </>
+              )}
+            </button>
+          </form>
 
-          <h3>Broken Links</h3>
-
-          {results.brokenLinks.length === 0 ? (
-            <p>No broken links found.</p>
-          ) : (
-            results.brokenLinks.map((item) => (
-              <article key={item.url}>
-                <p><strong>URL:</strong> {item.url}</p>
-                <p><strong>Status:</strong> {item.status ?? "Unreachable"}</p>
-                <p><strong>Suggestion:</strong> {item.suggestion}</p>
-                <p><strong>Affected pages:</strong></p>
-                <ul>
-                  {item.affectedPages.map((page) => (
-                    <li key={page}>{page}</li>
-                  ))}
-                </ul>
-              </article>
-            ))
-          )}
+          <div className="scan-note">
+            <span>✓</span> Scans up to 5 pages per request
+            <span className="note-divider">·</span>
+            HTTP and HTTPS supported
+          </div>
         </section>
-      )}
-    </main>
+
+        {error && (
+          <div className="error-message" role="alert">
+            <span className="error-icon">!</span>
+            <div>
+              <strong>We couldn't complete the scan</strong>
+              <p>{error}</p>
+            </div>
+          </div>
+        )}
+
+        {results && (
+          <section className="report-section">
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">SCAN RESULTS</div>
+                <h2>Your website report</h2>
+                <p className="report-website">{results.website}</p>
+              </div>
+
+              <button className="download-button" onClick={downloadCSV}>
+                <span>↓</span> Export CSV
+              </button>
+            </div>
+
+            <div className="stats-grid">
+              <article className="stat-card">
+                <span className="stat-label">PAGES SCANNED</span>
+                <strong>{results.pagesScanned}</strong>
+                <span className="stat-foot">Website pages visited</span>
+              </article>
+
+              <article className="stat-card">
+                <span className="stat-label">LINKS DISCOVERED</span>
+                <strong>{results.totalLinks}</strong>
+                <span className="stat-foot">Unique links found</span>
+              </article>
+
+              <article className="stat-card">
+                <span className="stat-label">LINKS CHECKED</span>
+                <strong>{results.checkedLinks}</strong>
+                <span className="stat-foot">Destinations tested</span>
+              </article>
+
+              <article className="stat-card stat-card-alert">
+                <span className="stat-label">BROKEN LINKS</span>
+                <strong>{results.brokenCount}</strong>
+                <span className="stat-foot">
+                  {results.brokenCount === 0
+                    ? "No broken links detected"
+                    : "Need your attention"}
+                </span>
+              </article>
+            </div>
+
+            <div className="results-panel">
+              <div className="results-panel-heading">
+                <div>
+                  <h3>Broken link details</h3>
+                  <p>Review affected pages and suggested fixes.</p>
+                </div>
+                <span className="result-count">
+                  {results.brokenCount} found
+                </span>
+              </div>
+
+              {results.brokenLinks.length === 0 ? (
+                <div className="empty-state">
+                  <div className="success-icon">✓</div>
+                  <h3>All clear. Nice work!</h3>
+                  <p>
+                    No broken links were detected in the pages scanned.
+                  </p>
+                </div>
+              ) : (
+                <div className="broken-list">
+                  {results.brokenLinks.map((item) => (
+                    <article className="broken-item" key={item.url}>
+                      <div className="broken-item-top">
+                        <span className="broken-indicator">!</span>
+                        <span className="broken-url">{item.url}</span>
+                        <span className="status-badge">
+                          {item.status ?? "Unreachable"}
+                        </span>
+                      </div>
+
+                      <div className="suggestion">
+                        <strong>Suggested fix</strong>
+                        <p>{item.suggestion}</p>
+                      </div>
+
+                      <div className="affected-pages">
+                        <strong>Affected pages</strong>
+                        <ul>
+                          {item.affectedPages.map((page) => (
+                            <li key={page}>{page}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {!results && !error && !loading && (
+          <section className="features-strip">
+            <div className="feature-item">
+              <span className="feature-icon">⌕</span>
+              <div>
+                <strong>Discover</strong>
+                <p>Find links across your website.</p>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <span className="feature-icon">↗</span>
+              <div>
+                <strong>Detect</strong>
+                <p>Identify unreachable destinations.</p>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <span className="feature-icon">↓</span>
+              <div>
+                <strong>Export</strong>
+                <p>Take your findings with you.</p>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className="footer">
+        <span>DeadLink Rescue <span className="footer-divider">·</span> Find broken links before users do.</span>
+        <span className="powered-by">Powered by <strong>Codyza</strong></span>
+      </footer>
+    </div>
   );
 }
 
