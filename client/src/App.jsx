@@ -7,35 +7,59 @@ function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleScan = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setResults(null);
-    setError("");
+ const handleScan = async (e) => {
+  e.preventDefault();
 
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/scan`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url, pageLimit: 5 }),
-        }
-      );
+  setError("");
+  setResults(null);
 
-      const data = await response.json();
+  let parsedUrl;
 
-      if (!response.ok) {
-        throw new Error(data.message || "Scan failed.");
+  try {
+    parsedUrl = new URL(url.trim());
+  } catch {
+    setError("Please enter a valid website URL.");
+    return;
+  }
+
+  if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+    setError("Only HTTP and HTTPS website URLs are allowed.");
+    return;
+  }
+
+  if (parsedUrl.username || parsedUrl.password) {
+    setError("URLs containing usernames or passwords are not allowed.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_URL || "http://127.0.0.1:5000"}/api/scan`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: parsedUrl.href,
+          pageLimit: 5
+        }),
       }
+    );
 
-      setResults(data.results);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Scan failed.");
     }
-  };
+
+    setResults(data.results);
+  } catch (err) {
+    setError(err.message || "Something went wrong. Please try again.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const downloadCSV = () => {
     if (!results) return;
@@ -119,12 +143,14 @@ function App() {
             <div className="url-field">
               <span className="url-prefix">↗</span>
               <input
-                type="url"
-                placeholder="https://example.com"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                required
-                aria-label="Website URL to scan"
+                  type="url"
+                  inputMode="url"
+                  autoComplete="url"
+                  placeholder="https://example.com"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  required
+                  aria-label="Website URL to scan"
               />
             </div>
 
@@ -141,6 +167,13 @@ function App() {
               )}
             </button>
           </form>
+
+          <div className={`scan-duration ${loading ? "is-scanning" : ""}`} role="status">
+            <span>ⓘ</span>
+            {loading
+              ? "Your scan is in progress. This may take up to 2 minutes. Please keep this page open."
+              : "Scanning may take up to 2 minutes, depending on the number of pages and links found, and the website's response speed."}
+          </div>
 
           <div className="scan-note">
             <span>✓</span> Scans up to 5 pages per request
